@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQI Forecasting System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
+        }
+
+        .card h2 {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 1em;
+            transition: background 0.3s ease;
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result h3 {
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+
+        .result-item {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .aqi-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .aqi-good {
+            color: #4ade80;
+        }
+
+        .aqi-moderate {
+            color: #facc15;
+        }
+
+        .aqi-poor {
+            color: #fb923c;
+        }
+
+        .aqi-very-poor {
+            color: #f87171;
+        }
+
+        .aqi-severe {
+            color: #dc2626;
+        }
+
+        .aqi-hazardous {
+            color: #991b1b;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid white;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error {
+            background: rgba(220, 38, 38, 0.2);
+            color: #fca5a5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            opacity: 0.8;
+        }
+
+        .forecast-chart {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .forecast-hour {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .api-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .api-link {
+            color: #fbbf24;
+            text-decoration: none;
+            font-weight: 600;
+            margin: 0 10px;
+        }
+
+        .api-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🌍 AQI Forecasting System</h1>
+            <p class="subtitle">Air Quality Prediction powered by Machine Learning</p>
+        </header>
+
+        <div class="api-info">
+            <p>🔗 API Documentation: <a href="/docs" class="api-link" target="_blank">Swagger UI</a> | <a href="/redoc"
+                    class="api-link" target="_blank">ReDoc</a></p>
+        </div>
+
+        <div class="card-grid">
+            <!-- Pollutant Prediction Card -->
+            <div class="card">
+                <h2><span class="icon">🔬</span> Pollutant Prediction</h2>
+                <p style="opacity: 0.9; margin-bottom: 20px;">Predict PM2.5 and PM10 levels from weather conditions</p>
+
+                <form id="pollutantForm">
+                    <div class="form-group">
+                        <label for="temp">Temperature (°C)</label>
+                        <input type="number" id="temp" step="0.1" placeholder="e.g., 25.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="humidity">Humidity (%)</label>
+                        <input type="number" id="humidity" step="0.1" placeholder="e.g., 60.0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="wind">Wind Speed (m/s)</label>
+                        <input type="number" id="wind" step="0.1" placeholder="e.g., 5.2" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pressure">Pressure (hPa)</label>
+                        <input type="number" id="pressure" step="0.1" placeholder="e.g., 1013.2" required>
+                    </div>
+                    <button type="submit">Predict Pollutants</button>
+                </form>
+
+                <div class="loading" id="pollutantLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">Analyzing...</p>
+                </div>
+
+                <div class="error" id="pollutantError"></div>
+
+                <div class="result" id="pollutantResult">
+                    <h3>📊 Prediction Results</h3>
+                    <div class="result-item">
+                        <strong>PM2.5:</strong> <span id="pm25Value"></span> µg/m³
+                    </div>
+                    <div class="result-item">
+                        <strong>PM10:</strong> <span id="pm10Value"></span> µg/m³
+                    </div>
+                </div>
+            </div>
+
+            <!-- AQI Category Classification Card -->
+            <div class="card">
+                <h2><span class="icon">📊</span> AQI Category</h2>
+                <p style="opacity: 0.9; margin-bottom: 20px;">Classify air quality category from weather data</p>
+
+                <form id="categoryForm">
+                    <div class="form-group">
+                        <label for="temp2">Temperature (°C)</label>
+                        <input type="number" id="temp2" step="0.1" placeholder="e.g., 25.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="humidity2">Humidity (%)</label>
+                        <input type="number" id="humidity2" step="0.1" placeholder="e.g., 60.0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="wind2">Wind Speed (m/s)</label>
+                        <input type="number" id="wind2" step="0.1" placeholder="e.g., 5.2" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pressure2">Pressure (hPa)</label>
+                        <input type="number" id="pressure2" step="0.1" placeholder="e.g., 1013.2" required>
+                    </div>
+                    <button type="submit">Classify Category</button>
+                </form>
+
+                <div class="loading" id="categoryLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">Classifying...</p>
+                </div>
+
+                <div class="error" id="categoryError"></div>
+
+                <div class="result" id="categoryResult">
+                    <h3>🎯 Classification Result</h3>
+                    <div class="aqi-value" id="categoryValue"></div>
+                    <div id="categoryProbs"></div>
+                </div>
+            </div>
+
+            <!-- AQI Info Card -->
+            <div class="card">
+                <h2><span class="icon">ℹ️</span> AQI Information</h2>
+                <p style="opacity: 0.9; margin-bottom: 20px;">Get health information for any AQI value</p>
+
+                <form id="infoForm">
+                    <div class="form-group">
+                        <label for="aqiValue">AQI Value</label>
+                        <input type="number" id="aqiValue" step="1" placeholder="e.g., 150" required>
+                    </div>
+                    <button type="submit">Get Info</button>
+                </form>
+
+                <div class="loading" id="infoLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">Loading...</p>
+                </div>
+
+                <div class="error" id="infoError"></div>
+
+                <div class="result" id="infoResult">
+                    <div id="infoMessage" style="line-height: 1.6;"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Made with ❤️ for cleaner air quality predictions</p>
+            <p style="margin-top: 10px; opacity: 0.7; font-size: 0.9em;">Powered by TensorFlow, scikit-learn, and
+                FastAPI</p>
+            <p style="margin-top: 15px; font-size: 0.95em;">
+                Developed by <a href="https://sharvik.tech" target="_blank"
+                    style="color: #fbbf24; text-decoration: none; font-weight: 600;">sharvik.tech</a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Pollutant Prediction
+        document.getElementById('pollutantForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const loading = document.getElementById('pollutantLoading');
+            const result = document.getElementById('pollutantResult');
+            const error = document.getElementById('pollutantError');
+
+            loading.classList.add('show');
+            result.classList.remove('show');
+            error.classList.remove('show');
+
+            const data = {
+                temperature: parseFloat(document.getElementById('temp').value),
+                humidity: parseFloat(document.getElementById('humidity').value),
+                wind_speed: parseFloat(document.getElementById('wind').value),
+                pressure: parseFloat(document.getElementById('pressure').value)
+            };
+
+            try {
+                const response = await fetch('/api/predict/pollutants', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Prediction failed');
+                }
+
+                const resultData = await response.json();
+
+                document.getElementById('pm25Value').textContent = resultData.pm25.toFixed(2);
+                document.getElementById('pm10Value').textContent = resultData.pm10.toFixed(2);
+
+                result.classList.add('show');
+            } catch (err) {
+                error.textContent = '❌ Error: ' + err.message;
+                error.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+            }
+        });
+
+        // Category Classification
+        document.getElementById('categoryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const loading = document.getElementById('categoryLoading');
+            const result = document.getElementById('categoryResult');
+            const error = document.getElementById('categoryError');
+
+            loading.classList.add('show');
+            result.classList.remove('show');
+            error.classList.remove('show');
+
+            const data = {
+                temperature: parseFloat(document.getElementById('temp2').value),
+                humidity: parseFloat(document.getElementById('humidity2').value),
+                wind_speed: parseFloat(document.getElementById('wind2').value),
+                pressure: parseFloat(document.getElementById('pressure2').value)
+            };
+
+            try {
+                const response = await fetch('/api/predict/category', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Classification failed');
+                }
+
+                const resultData = await response.json();
+
+                const categoryValue = document.getElementById('categoryValue');
+                categoryValue.textContent = resultData.category;
+                categoryValue.className = 'aqi-value aqi-' + resultData.category.toLowerCase().replace(' ', '-');
+
+                const probsHtml = Object.entries(resultData.probabilities)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([cat, prob]) => `
+                        <div class="result-item">
+                            <strong>${cat}:</strong> ${(prob * 100).toFixed(1)}%
+                        </div>
+                    `).join('');
+
+                document.getElementById('categoryProbs').innerHTML = probsHtml;
+
+                result.classList.add('show');
+            } catch (err) {
+                error.textContent = '❌ Error: ' + err.message;
+                error.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+            }
+        });
+
+        // AQI Info
+        document.getElementById('infoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const loading = document.getElementById('infoLoading');
+            const result = document.getElementById('infoResult');
+            const error = document.getElementById('infoError');
+
+            loading.classList.add('show');
+            result.classList.remove('show');
+            error.classList.remove('show');
+
+            const aqiValue = document.getElementById('aqiValue').value;
+
+            try {
+                const response = await fetch(`/api/aqi/info/${aqiValue}`);
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Request failed');
+                }
+
+                const resultData = await response.json();
+
+                document.getElementById('infoMessage').textContent = resultData.message;
+
+                result.classList.add('show');
+            } catch (err) {
+                error.textContent = '❌ Error: ' + err.message;
+                error.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+
+</html>

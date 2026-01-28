@@ -1,0 +1,51 @@
+{
+  "accuracy": 0.45925925925925926,
+  "f1_score": 0.45007932247867843,
+  "precision": 0.4462631154156578,
+  "recall": 0.45925925925925926,
+  "classification_report": {
+    "Hazardous": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1.0
+    },
+    "Moderate": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 5.0
+    },
+    "Poor": {
+      "precision": 0.55,
+      "recall": 0.4230769230769231,
+      "f1-score": 0.4782608695652174,
+      "support": 26.0
+    },
+    "Severe": {
+      "precision": 0.5178571428571429,
+      "recall": 0.5576923076923077,
+      "f1-score": 0.5370370370370371,
+      "support": 52.0
+    },
+    "Very Poor": {
+      "precision": 0.3728813559322034,
+      "recall": 0.43137254901960786,
+      "f1-score": 0.4,
+      "support": 51.0
+    },
+    "accuracy": 0.45925925925925926,
+    "macro avg": {
+      "precision": 0.28814769975786925,
+      "recall": 0.2824283559577677,
+      "f1-score": 0.2830595813204509,
+      "support": 135.0
+    },
+    "weighted avg": {
+      "precision": 0.4462631154156578,
+      "recall": 0.45925925925925926,
+      "f1-score": 0.45007932247867843,
+      "support": 135.0
+    }
+  }
+}
